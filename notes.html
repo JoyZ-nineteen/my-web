@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deutsch Notizen - 德语学习笔记</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#ffffff;--bg2:#f7f7f7;--bg3:#efefef;--bg-hover:#e8e8e8;
+  --text:#1a1a1a;--text2:#666;--text3:#999;
+  --border:#e0e0e0;--accent:#2563eb;--accent-light:#dbeafe;
+  --danger:#ef4444;--danger-light:#fee2e2;
+  --sidebar-w:280px;--topbar-h:52px;
+  --tag-bg:#e0e7ff;--tag-text:#3730a3;
+  --shadow:0 1px 3px rgba(0,0,0,.08);
+  --radius:8px;
+}
+[data-theme="dark"]{
+  --bg:#1e1e1e;--bg2:#252525;--bg3:#2d2d2d;--bg-hover:#363636;
+  --text:#e0e0e0;--text2:#aaa;--text3:#777;
+  --border:#3a3a3a;--accent:#60a5fa;--accent-light:#1e3a5f;
+  --danger:#f87171;--danger-light:#4a1c1c;
+  --tag-bg:#312e81;--tag-text:#a5b4fc;
+  --shadow:0 1px 3px rgba(0,0,0,.3);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;transition:background .2s,color .2s}
+
+/* Sidebar */
+.sidebar{width:var(--sidebar-w);min-width:var(--sidebar-w);height:100vh;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;transition:transform .25s,background .2s}
+.sidebar-header{padding:16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.sidebar-header h1{font-size:15px;font-weight:700;letter-spacing:-.3px}
+.sidebar-header .btn-icon{width:30px;height:30px;border:none;background:none;color:var(--text2);cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .15s}
+.sidebar-header .btn-icon:hover{background:var(--bg-hover);color:var(--text)}
+
+.sidebar-search{padding:8px 12px}
+.sidebar-search input{width:100%;padding:7px 10px 7px 32px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font-size:13px;outline:none;transition:border-color .15s}
+.sidebar-search input:focus{border-color:var(--accent)}
+.sidebar-search{position:relative}
+.sidebar-search svg{position:absolute;left:20px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none}
+
+.sidebar-tags{padding:6px 12px;display:flex;flex-wrap:wrap;gap:4px}
+.tag-filter{padding:3px 8px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text2);font-size:11px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tag-filter:hover,.tag-filter.active{background:var(--tag-bg);color:var(--tag-text);border-color:var(--tag-bg)}
+
+.note-list{flex:1;overflow-y:auto;padding:4px 8px}
+.note-list::-webkit-scrollbar{width:4px}
+.note-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+.note-item{padding:10px 12px;border-radius:var(--radius);cursor:pointer;margin-bottom:2px;transition:background .12s;position:relative}
+.note-item:hover{background:var(--bg-hover)}
+.note-item.active{background:var(--accent-light)}
+.note-item .note-title{font-size:13px;font-weight:600;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-item .note-preview{font-size:12px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-item .note-meta{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11px;color:var(--text3)}
+.note-item .note-tags{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
+.note-item .note-tags span{font-size:10px;padding:1px 6px;border-radius:8px;background:var(--tag-bg);color:var(--tag-text)}
+
+.note-item .delete-btn{position:absolute;right:8px;top:8px;width:22px;height:22px;border:none;background:none;color:var(--text3);cursor:pointer;border-radius:4px;display:none;align-items:center;justify-content:center;font-size:14px}
+.note-item:hover .delete-btn{display:flex}
+.note-item .delete-btn:hover{background:var(--danger-light);color:var(--danger)}
+
+.sidebar-footer{padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:6px}
+.sidebar-footer button{flex:1;padding:7px;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text2);font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;transition:all .15s}
+.sidebar-footer button:hover{background:var(--bg-hover);color:var(--text)}
+
+/* Main Editor */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+
+.topbar{height:var(--topbar-h);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:8px;background:var(--bg);transition:background .2s}
+.topbar .menu-toggle{display:none;width:34px;height:34px;border:none;background:none;color:var(--text2);cursor:pointer;border-radius:6px;font-size:20px}
+.topbar .menu-toggle:hover{background:var(--bg-hover)}
+.topbar .breadcrumb{font-size:13px;color:var(--text2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar .word-count{font-size:12px;color:var(--text3);margin-right:8px}
+
+.toolbar{border-bottom:1px solid var(--border);padding:6px 16px;display:flex;align-items:center;gap:2px;flex-wrap:wrap;background:var(--bg);transition:background .2s}
+.toolbar button{width:32px;height:30px;border:none;background:none;color:var(--text2);cursor:pointer;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .12s}
+.toolbar button:hover{background:var(--bg-hover);color:var(--text)}
+.toolbar button.active{background:var(--accent-light);color:var(--accent)}
+.toolbar .sep{width:1px;height:20px;background:var(--border);margin:0 4px}
+.toolbar select{padding:4px 6px;border:1px solid var(--border);border-radius:5px;background:var(--bg);color:var(--text);font-size:12px;cursor:pointer;outline:none}
+
+.editor-wrap{flex:1;overflow-y:auto;padding:24px 10%;background:var(--bg);transition:background .2s}
+@media(max-width:900px){.editor-wrap{padding:20px 24px}}
+
+.title-input{width:100%;border:none;background:none;font-size:28px;font-weight:700;color:var(--text);outline:none;margin-bottom:4px;font-family:inherit;letter-spacing:-.5px}
+.title-input::placeholder{color:var(--text3)}
+
+.tags-input-wrap{display:flex;align-items:center;gap:6px;margin-bottom:16px;flex-wrap:wrap;min-height:28px}
+.tags-input-wrap .tag{display:flex;align-items:center;gap:2px;padding:2px 8px;border-radius:10px;background:var(--tag-bg);color:var(--tag-text);font-size:12px}
+.tags-input-wrap .tag button{border:none;background:none;color:var(--tag-text);cursor:pointer;font-size:14px;line-height:1;opacity:.6;padding:0 1px}
+.tags-input-wrap .tag button:hover{opacity:1}
+.tags-input-wrap input{border:none;background:none;font-size:12px;color:var(--text2);outline:none;min-width:80px;flex:1}
+.tags-input-wrap input::placeholder{color:var(--text3)}
+
+.editor{min-height:300px;outline:none;font-size:15px;line-height:1.75;color:var(--text);word-wrap:break-word}
+.editor:empty:before{content:attr(data-placeholder);color:var(--text3);pointer-events:none}
+.editor h1{font-size:24px;margin:16px 0 8px}
+.editor h2{font-size:20px;margin:14px 0 6px}
+.editor h3{font-size:17px;margin:12px 0 6px}
+.editor blockquote{border-left:3px solid var(--accent);padding-left:14px;color:var(--text2);margin:10px 0}
+.editor pre{background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:12px;font-family:"SF Mono",Monaco,Consolas,monospace;font-size:13px;overflow-x:auto;margin:10px 0}
+.editor code{background:var(--bg2);padding:1px 5px;border-radius:3px;font-family:"SF Mono",Monaco,Consolas,monospace;font-size:13px}
+.editor pre code{background:none;padding:0}
+.editor ul,.editor ol{padding-left:24px;margin:6px 0}
+.editor li{margin:2px 0}
+.editor a{color:var(--accent);text-decoration:underline}
+.editor hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+.editor table{border-collapse:collapse;margin:10px 0;width:100%}
+.editor td,.editor th{border:1px solid var(--border);padding:6px 10px;text-align:left}
+.editor th{background:var(--bg2);font-weight:600}
+.editor img{max-width:100%;border-radius:6px;margin:8px 0}
+.editor .timestamp{display:inline-block;background:var(--accent-light);color:var(--accent);padding:1px 8px;border-radius:4px;font-size:13px;font-weight:500;cursor:default;margin:2px 0}
+
+/* Empty state */
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);gap:12px}
+.empty-state svg{width:64px;height:64px;opacity:.3}
+.empty-state p{font-size:14px}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:100}
+.modal-overlay.show{display:flex}
+.modal{background:var(--bg);border-radius:12px;padding:24px;width:420px;max-width:90vw;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal h3{margin-bottom:16px;font-size:16px}
+.modal textarea{width:100%;min-height:200px;border:1px solid var(--border);border-radius:8px;padding:12px;font-size:13px;font-family:"SF Mono",Monaco,Consolas,monospace;background:var(--bg);color:var(--text);outline:none;resize:vertical}
+.modal .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.modal button{padding:7px 16px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:13px;cursor:pointer}
+.modal button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.modal button:hover{opacity:.85}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--text);color:var(--bg);padding:10px 20px;border-radius:8px;font-size:13px;opacity:0;transition:all .3s;z-index:200;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* Context menu */
+.ctx-menu{position:fixed;background:var(--bg);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:4px;z-index:150;min-width:160px;display:none}
+.ctx-menu.show{display:block}
+.ctx-menu button{width:100%;padding:7px 12px;border:none;background:none;color:var(--text);font-size:13px;cursor:pointer;border-radius:5px;text-align:left;display:flex;align-items:center;gap:8px}
+.ctx-menu button:hover{background:var(--bg-hover)}
+.ctx-menu button.danger{color:var(--danger)}
+.ctx-menu .sep{height:1px;background:var(--border);margin:4px 0}
+
+/* Responsive */
+@media(max-width:768px){
+  .sidebar{position:fixed;left:0;top:0;z-index:50;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:49;display:none}
+  .sidebar-overlay.show{display:block}
+  .topbar .menu-toggle{display:flex}
+}
+
+/* Print */
+@media print{
+  .sidebar,.topbar,.toolbar{display:none !important}
+  .editor-wrap{padding:0 !important}
+}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.note-item{animation:fadeIn .2s ease}
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <h1>📝 Deutsch Notizen</h1>
+    <button class="btn-icon" id="btnNewNote" title="新建笔记">+</button>
+  </div>
+  <div class="sidebar-search">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="searchInput" placeholder="搜索笔记... (Ctrl+K)">
+  </div>
+  <div class="sidebar-tags" id="tagFilters"></div>
+  <div class="note-list" id="noteList"></div>
+  <div class="sidebar-footer">
+    <button id="btnExport" title="导出全部">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      导出
+    </button>
+    <button id="btnImport" title="导入">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      导入
+    </button>
+    <button id="btnTheme" title="切换主题">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      主题
+    </button>
+  </div>
+</aside>
+
+<main class="main" id="mainArea">
+  <div class="topbar">
+    <button class="menu-toggle" id="menuToggle">☰</button>
+    <span class="breadcrumb" id="breadcrumb">选择或新建一个笔记</span>
+    <span class="word-count" id="wordCount"></span>
+  </div>
+
+  <div class="toolbar" id="toolbar" style="display:none">
+    <select id="headingSelect" title="标题级别">
+      <option value="p">正文</option>
+      <option value="h1">标题 1</option>
+      <option value="h2">标题 2</option>
+      <option value="h3">标题 3</option>
+    </select>
+    <div class="sep"></div>
+    <button onclick="execCmd('bold')" title="加粗 (Ctrl+B)"><b>B</b></button>
+    <button onclick="execCmd('italic')" title="斜体 (Ctrl+I)"><i>I</i></button>
+    <button onclick="execCmd('underline')" title="下划线 (Ctrl+U)"><u>U</u></button>
+    <button onclick="execCmd('strikeThrough')" title="删除线"><s>S</s></button>
+    <div class="sep"></div>
+    <button onclick="execCmd('insertUnorderedList')" title="无序列表">•≡</button>
+    <button onclick="execCmd('insertOrderedList')" title="有序列表">1.</button>
+    <button onclick="insertBlockquote()" title="引用">❝</button>
+    <button onclick="insertCodeBlock()" title="代码块">&lt;/&gt;</button>
+    <div class="sep"></div>
+    <button onclick="insertTimestamp()" title="插入时间戳 (Ctrl+T)">⏱</button>
+    <button onclick="insertHR()" title="分割线">―</button>
+    <button onclick="insertLink()" title="插入链接">🔗</button>
+    <div class="sep"></div>
+    <button onclick="clearFormat()" title="清除格式">Tx</button>
+  </div>
+
+  <div class="editor-wrap" id="editorWrap" style="display:none">
+    <input class="title-input" id="titleInput" placeholder="无标题笔记" maxlength="200">
+    <div class="tags-input-wrap" id="tagsWrap">
+      <input id="tagInput" placeholder="添加标签后回车..." maxlength="30">
+    </div>
+    <div class="editor" id="editor" contenteditable="true" data-placeholder="开始写笔记... 看视频时按 Ctrl+T 插入时间戳" spellcheck="false"></div>
+  </div>
+
+  <div class="empty-state" id="emptyState">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    <p>选择左侧笔记或按 <kbd>Ctrl+N</kbd> 新建</p>
+  </div>
+</main>
+
+<!-- Export modal -->
+<div class="modal-overlay" id="exportModal">
+  <div class="modal">
+    <h3>导出笔记</h3>
+    <textarea id="exportContent" readonly></textarea>
+    <div class="modal-actions">
+      <button onclick="closeModal('exportModal')">关闭</button>
+      <button class="primary" onclick="copyExport()">复制到剪贴板</button>
+      <button class="primary" onclick="downloadExport()">下载文件</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="ctx-menu" id="ctxMenu"></div>
+<input type="file" id="importFile" accept=".json,.md,.txt" style="display:none">
+
+<script>
+const LS_KEY = 'deutsch_notizen_data';
+const THEME_KEY = 'deutsch_notizen_theme';
+
+let notes = [];
+let currentId = null;
+let saveTimer = null;
+let activeTagFilter = null;
+
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function loadNotes() {
+  try {
+    const d = localStorage.getItem(LS_KEY);
+    notes = d ? JSON.parse(d) : [];
+  } catch { notes = []; }
+}
+
+function saveNotes() {
+  localStorage.setItem(LS_KEY, JSON.stringify(notes));
+}
+
+function debounce(fn, ms) {
+  return (...args) => { clearTimeout(saveTimer); saveTimer = setTimeout(() => fn(...args), ms); };
+}
+
+function formatDate(ts) {
+  const d = new Date(ts);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function stripHTML(html) {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  return tmp.textContent || '';
+}
+
+function getNote(id) { return notes.find(n => n.id === id); }
+
+// ---- Rendering ----
+function renderNoteList() {
+  const list = $('#noteList');
+  const query = $('#searchInput').value.toLowerCase();
+
+  let filtered = notes;
+  if (query) {
+    filtered = filtered.filter(n =>
+      n.title.toLowerCase().includes(query) ||
+      stripHTML(n.content).toLowerCase().includes(query) ||
+      (n.tags || []).some(t => t.toLowerCase().includes(query))
+    );
+  }
+  if (activeTagFilter) {
+    filtered = filtered.filter(n => (n.tags || []).includes(activeTagFilter));
+  }
+
+  filtered.sort((a, b) => {
+    if (a.pinned && !b.pinned) return -1;
+    if (!a.pinned && b.pinned) return 1;
+    return b.updatedAt - a.updatedAt;
+  });
+
+  list.innerHTML = filtered.map(n => `
+    <div class="note-item${n.id === currentId ? ' active' : ''}" data-id="${n.id}" oncontextmenu="showCtxMenu(event,'${n.id}')">
+      <div class="note-title">${n.pinned ? '📌 ' : ''}${n.title || '无标题笔记'}</div>
+      <div class="note-preview">${stripHTML(n.content).slice(0, 60) || '空笔记'}</div>
+      <div class="note-meta">
+        <span>${formatDate(n.updatedAt)}</span>
+        <span>·</span>
+        <span>${countWords(n.content)} 字</span>
+      </div>
+      ${(n.tags && n.tags.length) ? `<div class="note-tags">${n.tags.map(t=>`<span>${t}</span>`).join('')}</div>` : ''}
+      <button class="delete-btn" onclick="event.stopPropagation();deleteNote('${n.id}')" title="删除">×</button>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.note-item').forEach(el => {
+    el.addEventListener('click', () => openNote(el.dataset.id));
+  });
+
+  renderTagFilters();
+}
+
+function renderTagFilters() {
+  const allTags = new Set();
+  notes.forEach(n => (n.tags || []).forEach(t => allTags.add(t)));
+  const container = $('#tagFilters');
+  if (allTags.size === 0) { container.innerHTML = ''; return; }
+  container.innerHTML = `<button class="tag-filter${!activeTagFilter?' active':''}" onclick="filterByTag(null)">全部</button>` +
+    [...allTags].sort().map(t => `<button class="tag-filter${activeTagFilter===t?' active':''}" onclick="filterByTag('${t.replace(/'/g,"\\'")}')">${t}</button>`).join('');
+}
+
+function filterByTag(tag) {
+  activeTagFilter = tag;
+  renderNoteList();
+}
+
+function renderTags() {
+  const note = getNote(currentId);
+  if (!note) return;
+  const wrap = $('#tagsWrap');
+  const input = $('#tagInput');
+  wrap.querySelectorAll('.tag').forEach(el => el.remove());
+  (note.tags || []).forEach(t => {
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.innerHTML = `${t}<button onclick="removeTag('${t.replace(/'/g,"\\'")}')">&times;</button>`;
+    wrap.insertBefore(span, input);
+  });
+}
+
+// ---- Note CRUD ----
+function createNote() {
+  const note = {
+    id: uid(),
+    title: '',
+    content: '',
+    tags: [],
+    pinned: false,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  notes.unshift(note);
+  saveNotes();
+  openNote(note.id);
+  renderNoteList();
+  $('#titleInput').focus();
+}
+
+function openNote(id) {
+  currentId = id;
+  const note = getNote(id);
+  if (!note) return;
+
+  $('#emptyState').style.display = 'none';
+  $('#toolbar').style.display = 'flex';
+  $('#editorWrap').style.display = 'block';
+
+  $('#titleInput').value = note.title;
+  $('#editor').innerHTML = note.content;
+  renderTags();
+  updateBreadcrumb();
+  updateWordCount();
+  renderNoteList();
+
+  if (window.innerWidth <= 768) {
+    $('#sidebar').classList.remove('open');
+    $('#sidebarOverlay').classList.remove('show');
+  }
+}
+
+function saveCurrentNote() {
+  if (!currentId) return;
+  const note = getNote(currentId);
+  if (!note) return;
+  note.title = $('#titleInput').value;
+  note.content = $('#editor').innerHTML;
+  note.updatedAt = Date.now();
+  saveNotes();
+  renderNoteList();
+  updateBreadcrumb();
+}
+
+const debouncedSave = debounce(saveCurrentNote, 400);
+
+function deleteNote(id) {
+  if (!confirm('确定删除这条笔记吗？')) return;
+  notes = notes.filter(n => n.id !== id);
+  saveNotes();
+  if (currentId === id) {
+    currentId = null;
+    $('#emptyState').style.display = 'flex';
+    $('#toolbar').style.display = 'none';
+    $('#editorWrap').style.display = 'none';
+    updateBreadcrumb();
+  }
+  renderNoteList();
+  showToast('笔记已删除');
+}
+
+function duplicateNote(id) {
+  const src = getNote(id);
+  if (!src) return;
+  const note = { ...src, id: uid(), title: src.title + ' (副本)', createdAt: Date.now(), updatedAt: Date.now(), tags: [...(src.tags||[])] };
+  notes.unshift(note);
+  saveNotes();
+  openNote(note.id);
+  renderNoteList();
+  showToast('已复制笔记');
+}
+
+function togglePin(id) {
+  const note = getNote(id);
+  if (!note) return;
+  note.pinned = !note.pinned;
+  note.updatedAt = Date.now();
+  saveNotes();
+  renderNoteList();
+  showToast(note.pinned ? '已置顶' : '取消置顶');
+}
+
+// ---- Tags ----
+function addTag(tag) {
+  const note = getNote(currentId);
+  if (!note) return;
+  tag = tag.trim();
+  if (!tag || (note.tags || []).includes(tag)) return;
+  if (!note.tags) note.tags = [];
+  note.tags.push(tag);
+  note.updatedAt = Date.now();
+  saveNotes();
+  renderTags();
+  renderNoteList();
+}
+
+function removeTag(tag) {
+  const note = getNote(currentId);
+  if (!note) return;
+  note.tags = (note.tags || []).filter(t => t !== tag);
+  note.updatedAt = Date.now();
+  saveNotes();
+  renderTags();
+  renderNoteList();
+}
+
+// ---- Editor commands ----
+function execCmd(cmd, val) {
+  document.execCommand(cmd, false, val || null);
+  $('#editor').focus();
+}
+
+function insertBlockquote() {
+  document.execCommand('formatBlock', false, 'blockquote');
+  $('#editor').focus();
+}
+
+function insertCodeBlock() {
+  const sel = window.getSelection();
+  const text = sel.toString() || '代码';
+  document.execCommand('insertHTML', false, `<pre><code>${text}</code></pre><p><br></p>`);
+}
+
+function insertTimestamp() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const ts = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  document.execCommand('insertHTML', false, `<span class="timestamp">⏱ ${ts}</span>&nbsp;`);
+}
+
+function insertHR() {
+  document.execCommand('insertHTML', false, '<hr><p><br></p>');
+}
+
+function insertLink() {
+  const url = prompt('输入链接地址:', 'https://');
+  if (!url) return;
+  const text = window.getSelection().toString() || url;
+  document.execCommand('insertHTML', false, `<a href="${url}" target="_blank">${text}</a>`);
+}
+
+function clearFormat() {
+  document.execCommand('removeFormat');
+  document.execCommand('formatBlock', false, 'p');
+}
+
+function countWords(html) {
+  const text = stripHTML(html);
+  return text.replace(/\s/g, '').length;
+}
+
+function updateWordCount() {
+  const editor = $('#editor');
+  const count = countWords(editor.innerHTML);
+  $('#wordCount').textContent = `${count} 字`;
+}
+
+function updateBreadcrumb() {
+  const note = getNote(currentId);
+  $('#breadcrumb').textContent = note ? (note.title || '无标题笔记') : '选择或新建一个笔记';
+}
+
+// ---- Heading select ----
+$('#headingSelect').addEventListener('change', function() {
+  const val = this.value;
+  document.execCommand('formatBlock', false, val);
+  $('#editor').focus();
+  this.value = 'p';
+});
+
+// ---- Theme ----
+function loadTheme() {
+  const t = localStorage.getItem(THEME_KEY);
+  if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+}
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem(THEME_KEY, 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem(THEME_KEY, 'dark');
+  }
+}
+
+// ---- Export / Import ----
+function exportNotes() {
+  const data = JSON.stringify(notes, null, 2);
+  $('#exportContent').value = data;
+  $('#exportModal').classList.add('show');
+}
+
+function copyExport() {
+  navigator.clipboard.writeText($('#exportContent').value).then(() => showToast('已复制到剪贴板'));
+}
+
+function downloadExport() {
+  const blob = new Blob([JSON.stringify(notes, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `deutsch_notizen_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('文件已下载');
+}
+
+function exportCurrentAsMarkdown() {
+  const note = getNote(currentId);
+  if (!note) return;
+  let md = `# ${note.title || '无标题笔记'}\n\n`;
+  if (note.tags && note.tags.length) md += `标签: ${note.tags.join(', ')}\n\n`;
+  md += `创建: ${formatDate(note.createdAt)}  更新: ${formatDate(note.updatedAt)}\n\n---\n\n`;
+  md += htmlToMarkdown(note.content);
+  const blob = new Blob([md], { type: 'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${note.title || 'note'}.md`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Markdown 已下载');
+}
+
+function htmlToMarkdown(html) {
+  let md = html;
+  md = md.replace(/<h1[^>]*>(.*?)<\/h1>/gi, '# $1\n');
+  md = md.replace(/<h2[^>]*>(.*?)<\/h2>/gi, '## $1\n');
+  md = md.replace(/<h3[^>]*>(.*?)<\/h3>/gi, '### $1\n');
+  md = md.replace(/<strong[^>]*>(.*?)<\/strong>/gi, '**$1**');
+  md = md.replace(/<b[^>]*>(.*?)<\/b>/gi, '**$1**');
+  md = md.replace(/<em[^>]*>(.*?)<\/em>/gi, '*$1*');
+  md = md.replace(/<i[^>]*>(.*?)<\/i>/gi, '*$1*');
+  md = md.replace(/<u[^>]*>(.*?)<\/u>/gi, '$1');
+  md = md.replace(/<s[^>]*>(.*?)<\/s>/gi, '~~$1~~');
+  md = md.replace(/<del[^>]*>(.*?)<\/del>/gi, '~~$1~~');
+  md = md.replace(/<a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gi, '[$2]($1)');
+  md = md.replace(/<blockquote[^>]*>(.*?)<\/blockquote>/gi, '> $1\n');
+  md = md.replace(/<pre[^>]*><code[^>]*>(.*?)<\/code><\/pre>/gis, '```\n$1\n```\n');
+  md = md.replace(/<code[^>]*>(.*?)<\/code>/gi, '`$1`');
+  md = md.replace(/<li[^>]*>(.*?)<\/li>/gi, '- $1\n');
+  md = md.replace(/<hr[^>]*>/gi, '\n---\n');
+  md = md.replace(/<br[^>]*>/gi, '\n');
+  md = md.replace(/<span class="timestamp">[^<]*<\/span>/gi, (m) => {
+    const t = m.replace(/<[^>]+>/g, '');
+    return `[${t.trim()}]`;
+  });
+  md = md.replace(/<div[^>]*>/gi, '\n');
+  md = md.replace(/<p[^>]*>/gi, '\n');
+  md = md.replace(/<[^>]+>/g, '');
+  md = md.replace(/&nbsp;/g, ' ');
+  md = md.replace(/&lt;/g, '<');
+  md = md.replace(/&gt;/g, '>');
+  md = md.replace(/&amp;/g, '&');
+  md = md.replace(/\n{3,}/g, '\n\n');
+  return md.trim();
+}
+
+function importNotes() {
+  $('#importFile').click();
+}
+
+$('#importFile').addEventListener('change', function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (Array.isArray(data)) {
+        let count = 0;
+        data.forEach(n => {
+          if (n.id && n.title !== undefined) {
+            if (!notes.find(ex => ex.id === n.id)) {
+              notes.push(n);
+              count++;
+            }
+          }
+        });
+        saveNotes();
+        renderNoteList();
+        showToast(`已导入 ${count} 条笔记`);
+      }
+    } catch {
+      const content = ev.target.result;
+      const title = file.name.replace(/\.(md|txt|json)$/, '');
+      const note = { id: uid(), title, content: content.replace(/\n/g, '<br>'), tags: [], pinned: false, createdAt: Date.now(), updatedAt: Date.now() };
+      notes.unshift(note);
+      saveNotes();
+      openNote(note.id);
+      renderNoteList();
+      showToast('已导入文件为笔记');
+    }
+  };
+  reader.readAsText(file);
+  this.value = '';
+});
+
+// ---- Context menu ----
+function showCtxMenu(e, id) {
+  e.preventDefault();
+  e.stopPropagation();
+  const note = getNote(id);
+  if (!note) return;
+  const menu = $('#ctxMenu');
+  menu.innerHTML = `
+    <button onclick="openNote('${id}');hideCtxMenu()">📄 打开</button>
+    <button onclick="togglePin('${id}');hideCtxMenu()">${note.pinned ? '📌 取消置顶' : '📌 置顶'}</button>
+    <button onclick="duplicateNote('${id}');hideCtxMenu()">📋 复制笔记</button>
+    ${id===currentId ? `<button onclick="exportCurrentAsMarkdown();hideCtxMenu()">📥 导出 Markdown</button>` : ''}
+    <div class="sep"></div>
+    <button class="danger" onclick="deleteNote('${id}');hideCtxMenu()">🗑 删除</button>
+  `;
+  menu.style.left = Math.min(e.clientX, window.innerWidth - 180) + 'px';
+  menu.style.top = Math.min(e.clientY, window.innerHeight - 200) + 'px';
+  menu.classList.add('show');
+}
+
+function hideCtxMenu() { $('#ctxMenu').classList.remove('show'); }
+document.addEventListener('click', hideCtxMenu);
+
+// ---- Toast ----
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function closeModal(id) { $(`#${id}`).classList.remove('show'); }
+
+// ---- Events ----
+$('#titleInput').addEventListener('input', debouncedSave);
+$('#editor').addEventListener('input', () => { debouncedSave(); updateWordCount(); });
+
+$('#tagInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addTag(this.value);
+    this.value = '';
+  }
+});
+
+$('#searchInput').addEventListener('input', renderNoteList);
+$('#btnNewNote').addEventListener('click', createNote);
+$('#btnExport').addEventListener('click', exportNotes);
+$('#btnImport').addEventListener('click', importNotes);
+$('#btnTheme').addEventListener('click', toggleTheme);
+
+$('#menuToggle').addEventListener('click', () => {
+  $('#sidebar').classList.toggle('open');
+  $('#sidebarOverlay').classList.toggle('show');
+});
+$('#sidebarOverlay').addEventListener('click', () => {
+  $('#sidebar').classList.remove('open');
+  $('#sidebarOverlay').classList.remove('show');
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', function(e) {
+  if (e.ctrlKey || e.metaKey) {
+    switch(e.key.toLowerCase()) {
+      case 'n':
+        e.preventDefault();
+        createNote();
+        break;
+      case 'k':
+        e.preventDefault();
+        $('#searchInput').focus();
+        break;
+      case 't':
+        if (document.activeElement === $('#editor') || $('#editor').contains(document.activeElement)) {
+          e.preventDefault();
+          insertTimestamp();
+        }
+        break;
+      case 's':
+        e.preventDefault();
+        saveCurrentNote();
+        showToast('已保存');
+        break;
+    }
+  }
+  if (e.key === 'Escape') {
+    closeModal('exportModal');
+    hideCtxMenu();
+    if ($('#searchInput') === document.activeElement) {
+      $('#searchInput').value = '';
+      renderNoteList();
+      $('#searchInput').blur();
+    }
+  }
+});
+
+// Paste: strip formatting from external content
+$('#editor').addEventListener('paste', function(e) {
+  if (e.clipboardData.types.includes('text/html')) {
+    // Allow paste with formatting by default
+  }
+});
+
+// ---- Init ----
+loadTheme();
+loadNotes();
+renderNoteList();
+
+if (notes.length === 0) {
+  const welcome = {
+    id: uid(),
+    title: '欢迎使用 Deutsch Notizen!',
+    content: `<h2>快捷键</h2>
+<ul>
+<li><b>Ctrl + N</b> — 新建笔记</li>
+<li><b>Ctrl + K</b> — 搜索笔记</li>
+<li><b>Ctrl + T</b> — 插入时间戳（看视频时记录时间点）</li>
+<li><b>Ctrl + S</b> — 手动保存</li>
+<li><b>Ctrl + B / I / U</b> — 加粗 / 斜体 / 下划线</li>
+</ul>
+<h2>功能特色</h2>
+<ul>
+<li>📌 笔记置顶 — 右键菜单可置顶重要笔记</li>
+<li>🏷️ 标签系统 — 用标签分类整理笔记</li>
+<li>⏱ 时间戳 — 看视频时一键标记时间点</li>
+<li>🌙 深色模式 — 保护眼睛</li>
+<li>📥 导入导出 — 支持 JSON 和 Markdown</li>
+<li>🔍 全文搜索 — 快速找到任何笔记</li>
+<li>💾 自动保存 — 数据存储在浏览器本地</li>
+</ul>
+<h2>德语学习建议</h2>
+<p>推荐使用标签来分类：<b>语法</b>、<b>词汇</b>、<b>听力</b>、<b>口语</b>、<b>文化</b> 等。</p>
+<p>看视频时用 <span class="timestamp">⏱ 时间戳</span> 标记重要知识点的时间位置！</p>`,
+    tags: ['教程', '入门'],
+    pinned: true,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  notes.push(welcome);
+  saveNotes();
+  openNote(welcome.id);
+  renderNoteList();
+}
+</script>
+</body>
+</html>
